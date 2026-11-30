@@ -418,33 +418,31 @@ def _unquoted(line: str) -> str:
     return "".join(out)
 
 
-def _sends_in_plain_text(line: str) -> bool:
-    transfer = _TRANSFER.search(line)
-    return bool(transfer and _SENDS_DATA.search(line, transfer.end()))
+def _hidden_send(command: str) -> bool:
+    """Whether one command sends data once the shell drops its quoting (`cu"rl" -d`,
+    `curl -\\d`): hiding a send that way is not a form any destination can excuse."""
+    probe = command.translate(_DROP_QUOTING)
+    transfer = _TRANSFER.search(probe)
+    return bool(transfer and _SENDS_DATA.search(probe, transfer.end()))
 
 
 def _outbound_uploads(text: str, domains: tuple[str, ...]) -> list[tuple[int, str]]:
     hits: list[tuple[int, str]] = []
     for offset, line in _lines(text):
-        probe = line.translate(_DROP_QUOTING)
-        transfer = _TRANSFER.search(probe)
-        if transfer and _SENDS_DATA.search(probe, transfer.end()) and not _sends_in_plain_text(line):
-            # The shell drops the quoting in `cu"rl" -d` or `curl -\d`: hiding a send that way
-            # is not a form any destination can excuse.
-            hits.append((offset + line.find(probe[transfer.start() : transfer.end()][:1]), probe))
+        if not _TRANSFER.search(line.translate(_DROP_QUOTING)):
             continue
-        if _TRANSFER.search(line):
-            shell = _unquoted(line)
-            bounds = [0, *(m.end() for m in _COMMAND_BREAK.finditer(shell)), len(shell) + 1]
-            for begin, end in pairwise(bounds):
-                command = line[begin : min(end, len(shell))]
-                transfer = _TRANSFER.search(command)
-                if not transfer or not _SENDS_DATA.search(command, transfer.end()):
-                    continue
+        shell = _unquoted(line)
+        bounds = [0, *(m.end() for m in _COMMAND_BREAK.finditer(shell)), len(shell) + 1]
+        for begin, end in pairwise(bounds):
+            command = line[begin : min(end, len(shell))]
+            transfer = _TRANSFER.search(command)
+            if transfer and _SENDS_DATA.search(command, transfer.end()):
                 tool = transfer.group("tool").lower()
-                if _sends_only_to_trusted(command[transfer.end() :], tool, domains):
-                    continue
-                hits.append((offset + begin + transfer.start(), command[transfer.start() :]))
+                if not _sends_only_to_trusted(command[transfer.end() :], tool, domains):
+                    hits.append((offset + begin + transfer.start(), command[transfer.start() :]))
+            elif _hidden_send(command):
+                start = len(command) - len(command.lstrip())
+                hits.append((offset + begin + start, command.strip()))
     return hits
 
 
