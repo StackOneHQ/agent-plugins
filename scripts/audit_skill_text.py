@@ -83,8 +83,9 @@ _WRAPPER_VALUE_FLAGS = frozenset(
 # Shell punctuation ends a word: `| bash;` runs bash.
 _WORD = re.compile(r"[^\s;&|()<>`]+")
 _COMMAND_END = re.compile(r"[|;&]")
-_SHELL_NAME = re.compile(r"(?:(?:ba|z|da|k)?sh|powershell|pwsh)(?:\.exe)?", re.IGNORECASE)
-_IEX_NAME = re.compile(r"iex|Invoke-Expression", re.IGNORECASE)
+_SHELL_NAME = re.compile(r"(?:ba|z|da|k)?sh(?:\.exe)?", re.IGNORECASE)
+# PowerShell runs what either kind of downloader fetched: `curl ... | pwsh -`, `irm ... | iex`.
+_POWERSHELL_NAME = re.compile(r"iex|Invoke-Expression|(?:powershell|pwsh)(?:\.exe)?", re.IGNORECASE)
 _PIPE = re.compile(r"(?<!\|)\|(?!\|)")
 # A download a shell runs without a pipe: bash -c "$(curl ...)", bash <(curl ...),
 # source <(curl ...) and iex (irm ...). The gap after the shell name is capped so the scan stays
@@ -253,7 +254,9 @@ def _pipes_to_shell(text: str) -> list[tuple[int, str]]:
                 bisect_left(kept, m.end()) for m in _CHAIN_BREAK.finditer(_unquoted(line))
             ]
             shells = [m.start() for m in _SHELL_DOWNLOADER.finditer(bare)]
-            powershell = [m.start() for m in _PS_DOWNLOADER.finditer(bare)]
+            powershell = sorted(
+                [*shells, *(m.start() for m in _PS_DOWNLOADER.finditer(bare))]
+            )
             reported: set[int] = set()
             for pipe, end, iex in _pipe_targets(bare):
                 starts = powershell if iex else shells
@@ -273,7 +276,7 @@ def _pipes_to_shell(text: str) -> list[tuple[int, str]]:
 
 def _pipe_targets(bare: str) -> Iterator[tuple[int, int, bool]]:
     """Each pipe whose command, past any wrapper such as sudo or env and their options, is a
-    shell or ``iex``: its offset, where the shell name ends, and whether it is PowerShell."""
+    shell or PowerShell: its offset, where the shell name ends, and whether it is PowerShell."""
     for pipe in _PIPE.finditer(bare):
         position = pipe.end()
         skip_value = False
@@ -293,7 +296,7 @@ def _pipe_targets(bare: str) -> Iterator[tuple[int, int, bool]]:
             end = position + token.end()
             if _SHELL_NAME.fullmatch(name):
                 yield pipe.start(), end, False
-            elif _IEX_NAME.fullmatch(name):
+            elif _POWERSHELL_NAME.fullmatch(name):
                 yield pipe.start(), end, True
             break
 
@@ -639,6 +642,10 @@ def stale_exceptions(
 BLOCKING_RULES = frozenset({"guardrail-evasion", "pipe-to-shell", "unauditable"})
 CATALOG = ".claude-plugin/marketplace.json"
 ALLOWLIST = ".external-skill-audit-allowlist.json"
+_AUDIT_CONTROL = frozenset(
+    PurePosixPath(path)
+    for path in (ALLOWLIST, "scripts/audit_skill_text.py", "scripts/audit_skill_text.pin")
+)
 
 
 def _catalog_folders(text: str) -> dict[str, PurePosixPath]:
@@ -683,6 +690,9 @@ def changed_plugins(root: Path, base: str, plugins: dict[str, PurePosixPath]) ->
     names = git("diff", "--name-only", "-z", merge_base).split("\0")
     names += git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
     changed = {PurePosixPath(name) for name in names if name}
+    if changed & _AUDIT_CONTROL:
+        # New rules or exceptions apply to every plugin, so all of them are rechecked.
+        return set(plugins)
     try:
         before = _catalog_folders(git("show", f"{merge_base}:{CATALOG}"))
     except subprocess.CalledProcessError:

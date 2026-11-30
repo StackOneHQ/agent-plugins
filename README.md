@@ -99,7 +99,7 @@ These skills **teach workflows** while pointing to **live documentation** for de
 
 Every pull request runs two scans over the skills it changes, and a push to `main` runs them over all of them:
 
-- **SkillSpector** (NVIDIA, pinned in `.github/skillspector/`) fails a skill that scores as high risk. Run it locally with `SKILL_ROOTS=plugins scripts/scan-skills.sh changed origin/main`.
+- **SkillSpector** (NVIDIA, pinned in `.github/skillspector/`): on a pull request it fails a changed skill that scores as high risk; on `main` it scans every skill and only reports. Run it locally with `SKILL_ROOTS=plugins scripts/scan-skills.sh changed origin/main`.
 - **Skill text audit** (`scripts/audit_skill_text.py`) reads the instructions each skill gives the agent. Text that tells the agent to get a command past a safety classifier or permission prompt, a download run by a shell (piped, or through `bash -c "$(curl ...)"`), and a file it cannot read fail the check. A package run that downloads whatever version is newest (`npx x@latest`) and a `curl` that sends data to a host other than StackOne are warnings. Run it locally with `python3 scripts/audit_skill_text.py --catalog . --trusted-domain stackone.com --base origin/main`.
 
 `scripts/audit_skill_text.py` is a copy of the one in [StackOneHQ/powerful-plugins](https://github.com/StackOneHQ/powerful-plugins) at the commit in `scripts/audit_skill_text.pin`, and CI fails if the two differ. Change it there, then copy it here and update the pin.

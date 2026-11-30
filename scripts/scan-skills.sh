@@ -126,8 +126,10 @@ is_generator_owned_policy_change() {
   fi
 }
 
+# Antigravity plugins keep plugin.json at their root.
 is_plugin_root() {
-  [ -f "$1/.claude-plugin/plugin.json" ] || [ -f "$1/.codex-plugin/plugin.json" ]
+  [ -f "$1/.claude-plugin/plugin.json" ] || [ -f "$1/.codex-plugin/plugin.json" ] ||
+    [ -f "$1/plugin.json" ]
 }
 
 # The nearest directory at or above a changed path's folder that is a plugin root.
@@ -180,7 +182,8 @@ case "$MODE" in
       echo "Fetch it first, e.g.: git fetch origin main" >&2
       exit 2
     fi
-    CHANGED="$(git diff --name-only "$BASE_REF"...HEAD -- "${SKILL_ROOT_ARRAY[@]}")"
+    # Raw paths, so a name with non-ASCII characters is not C-quoted past every target.
+    CHANGED="$(git -c core.quotePath=false diff --name-only "$BASE_REF"...HEAD -- "${SKILL_ROOT_ARRAY[@]}")"
     TARGETS=""
     # A changed plugin file outside every skill and component folder (source, .mcp.json,
     # plugin.json) still ships, so it is staged under its repo path and scanned alone: every
