@@ -17,9 +17,55 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Validate plugin manifests
         run: npx --yes @anthropic-ai/claude-code@2.1.311 plugin validate .
+
+  skill-text-audit:
+    name: Audit skill instructions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # The audit diffs a pull request against the merge base, which a shallow clone lacks.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the vendored skill text audit
+        # scripts/audit_skill_text.py is StackOneHQ/powerful-plugins' file at the commit in
+        # scripts/audit_skill_text.pin, so a local edit fails here; change it there, then bump both.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pin="$(cat scripts/audit_skill_text.pin)"
+          if ! [[ "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::scripts/audit_skill_text.pin must hold one full commit SHA"
+            exit 1
+          fi
+          # GitHub serves a fork's commit under the parent's path too, so the pin must be on main.
+          status="$(gh api "repos/StackOneHQ/powerful-plugins/compare/$pin...main" --jq .status)"
+          if [ "$status" != ahead ] && [ "$status" != identical ]; then
+            echo "::error::scripts/audit_skill_text.pin is not a commit on StackOneHQ/powerful-plugins main ($status)"
+            exit 1
+          fi
+          curl -fsSL --retry 3 --max-time 30 -o "$RUNNER_TEMP/audit_skill_text.py" \
+            "https://raw.githubusercontent.com/StackOneHQ/powerful-plugins/$pin/scripts/audit_skill_text.py"
+          cmp "$RUNNER_TEMP/audit_skill_text.py" scripts/audit_skill_text.py
+
+      - name: Audit the instructions these plugins give the agent
+        # Guardrail evasion, pipe-to-shell and unreadable files fail; the other rules annotate the
+        # pull request. A pull request audits the plugins it changes; other runs audit them all.
+        run: >-
+          python3 -I scripts/audit_skill_text.py --catalog . --trusted-domain stackone.com
+          ${GITHUB_BASE_REF:+--base "origin/$GITHUB_BASE_REF"}
+
+      - name: Audit the Antigravity Defender plugin
+        # Not in the Claude catalog, so --catalog never reaches it; audited whole on every run.
+        run: >-
+          python3 -I scripts/audit_skill_text.py plugins/security/stackone-defender-antigravity
+          --trusted-domain stackone.com
 
   defender:
     name: Test ${{ matrix.plugin }}
