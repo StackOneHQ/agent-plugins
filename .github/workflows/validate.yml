@@ -50,7 +50,7 @@ jobs:
         # Guardrail evasion, pipe-to-shell and unreadable files fail; the other rules annotate the
         # pull request. A pull request audits the plugins it changes; other runs audit them all.
         run: >-
-          python3 scripts/audit_skill_text.py --catalog . --trusted-domain stackone.com
+          python3 -I scripts/audit_skill_text.py --catalog . --trusted-domain stackone.com
           ${GITHUB_BASE_REF:+--base "origin/$GITHUB_BASE_REF"}
 
   defender:
