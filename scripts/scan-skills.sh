@@ -126,8 +126,12 @@ is_generator_owned_policy_change() {
   fi
 }
 
-# Antigravity plugins keep plugin.json at their root.
+# Antigravity plugins keep plugin.json at their root. A Claude or Codex manifest folder also
+# holds a plugin.json but is not a root: its plugin is the folder above.
 is_plugin_root() {
+  case "${1##*/}" in
+    .claude-plugin | .codex-plugin) return 1 ;;
+  esac
   [ -f "$1/.claude-plugin/plugin.json" ] || [ -f "$1/.codex-plugin/plugin.json" ] ||
     [ -f "$1/plugin.json" ]
 }
