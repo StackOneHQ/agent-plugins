@@ -182,14 +182,27 @@ case "$MODE" in
       echo "Fetch it first, e.g.: git fetch origin main" >&2
       exit 2
     fi
-    # Raw paths, so a name with non-ASCII characters is not C-quoted past every target.
-    CHANGED="$(git -c core.quotePath=false diff --name-only "$BASE_REF"...HEAD -- "${SKILL_ROOT_ARRAY[@]}")"
+    # NUL-delimited raw paths: git C-quotes a name with a quote, a backslash, a control
+    # character or (without core.quotePath=false) non-ASCII text, which would match no target.
+    # Read through a file rather than `< <(...)`: bash 3.2 (macOS) gives no `$!` to wait on.
+    CHANGED_LIST=$(mktemp)
+    if ! git -c core.quotePath=false diff --name-only -z "$BASE_REF"...HEAD \
+        -- "${SKILL_ROOT_ARRAY[@]}" >"$CHANGED_LIST"; then
+      rm -f "$CHANGED_LIST"
+      echo "ERROR: git diff against '$BASE_REF' failed." >&2
+      exit 2
+    fi
+    CHANGED=()
+    while IFS= read -r -d '' cf; do
+      CHANGED+=("$cf")
+    done <"$CHANGED_LIST"
+    rm -f "$CHANGED_LIST"
     TARGETS=""
     # A changed plugin file outside every skill and component folder (source, .mcp.json,
     # plugin.json) still ships, so it is staged under its repo path and scanned alone: every
     # plugin change bumps plugin.json, which must not rescan untouched skills. A symlink
     # cannot be staged faithfully, so its plugin is scanned in place.
-    while IFS= read -r cf; do
+    for cf in ${CHANGED[@]+"${CHANGED[@]}"}; do
       [ -z "$cf" ] && continue
       if is_generator_owned_policy_change "$cf"; then
         continue
@@ -221,7 +234,7 @@ case "$MODE" in
       fi
       TARGETS="${TARGETS}${plugin_root}
 "
-    done <<<"$CHANGED"
+    done
     # A plugin scanned in place already covers the skill and component folders inside it.
     # A staged plugin holds only the changed files, so those folders are still scanned.
     if [ -n "$WHOLE_PLUGINS" ]; then
