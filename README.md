@@ -99,6 +99,8 @@ These skills **teach workflows** while pointing to **live documentation** for de
 
 StackOne publishes a machine-readable documentation index at [`docs.stackone.com/llms.txt`](https://docs.stackone.com/llms.txt) — agents can fetch this to discover all available documentation pages.
 
+CI checks every `docs.stackone.com` link in this README, the manifests and the plugins' Markdown against the live site and that index (`.github/scripts/check-docs-links.sh`), so a page that moves fails the build instead of reaching an agent as a stale URL.
+
 ## Resources
 
 - [StackOne Documentation](https://docs.stackone.com)
