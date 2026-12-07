@@ -5,7 +5,6 @@ license: MIT
 compatibility: Requires StackOne CLI (@stackone/cli). Requires access to provider API documentation.
 metadata:
   author: stackone
-  version: "2.2"
 ---
 
 # StackOne Unified Connectors

@@ -5,7 +5,6 @@ license: MIT
 compatibility: Requires network access to fetch live documentation from docs.stackone.com
 metadata:
   author: stackone
-  version: "2.1"
 ---
 
 # StackOne Platform

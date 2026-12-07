@@ -5,7 +5,6 @@ license: MIT
 compatibility: Requires network access to fetch live documentation. TypeScript SDK requires Node.js and zod>=3.25. Python SDK requires Python 3.9+.
 metadata:
   author: stackone
-  version: "2.1"
 ---
 
 # StackOne Agents — AI Integration
@@ -15,7 +14,8 @@ metadata:
 SDK APIs change frequently. Before writing code:
 1. For TypeScript: fetch `https://raw.githubusercontent.com/stackoneHQ/stackone-ai-node/refs/heads/main/README.md`
 2. For Python: fetch `https://raw.githubusercontent.com/stackoneHQ/stackone-ai-python/refs/heads/main/README.md`
-3. For MCP setup: fetch `https://docs.stackone.com/embed/call-actions/mcp.md`
+3. For MCP from an AI app (Claude Code, Cursor, ChatGPT): fetch `https://docs.stackone.com/ai-platforms/mcp-server.md`
+4. For MCP from your agent code: fetch `https://docs.stackone.com/embed/call-actions/mcp.md`
 
 These sources contain the latest code examples and API surface. Do not rely solely on this skill for code snippets.
 
@@ -34,7 +34,7 @@ When fetching a `docs.stackone.com` page whose URL doesn't already end in `.md`,
 |--------|----------|----------|
 | **TypeScript SDK** (`@stackone/ai`) | Custom agents with OpenAI, Vercel AI, Claude, Claude Agent SDK | TypeScript/JavaScript |
 | **Python SDK** (`stackone-ai`) | Custom agents with OpenAI, LangChain, LangGraph, CrewAI, PydanticAI | Python |
-| **MCP Server (AI apps)** | Using StackOne from Claude Code, Claude Desktop, ChatGPT, Cursor and other AI apps via a session token URL, no code needed | Any (config only) |
+| **MCP Server (AI apps)** | Using StackOne from Claude Code, Claude Desktop, ChatGPT, Cursor and other AI apps with a StackOne sign-in, no code needed | Any (config only) |
 | **MCP Server (agent code)** | Agents in any framework with an MCP client (Anthropic SDK, OpenAI Agents SDK, Google ADK, Azure AI Foundry, etc.) | Any |
 | **A2A Protocol** | Agent-to-agent communication | Any |
 
@@ -98,9 +98,9 @@ The Python SDK supports: OpenAI, LangChain, LangGraph, CrewAI, PydanticAI.
 
 For using StackOne from Claude Code, Claude Desktop, ChatGPT, Cursor and other AI apps.
 
-AI apps connect using a session token URL generated in the StackOne dashboard. Fetch `https://docs.stackone.com/connect/ai-platforms/overview.md`. It links to a setup guide for each supported app. Follow the link for the user's app and use its "Connecting with a session token instead" section.
+The app connects to `https://mcp.stackone.com/mcp` and the user signs in with their StackOne login over OAuth. Each app has its own setup guides, listed under `AI Platforms` in `https://docs.stackone.com/llms.txt` (overview: `https://docs.stackone.com/ai-platforms/overview.md`). Many apps have more than one, named by who is setting up: `organization-admin-setup` for an admin making StackOne available to a team, `organization-user-setup` for someone whose admin has done that, and `personal-setup` for someone on their own StackOne account. Others have a single guide, such as `connect-stackone`. Pick the guide under the app's entries that matches the user's role, or the only one listed, and follow it.
 
-The URL grants access to a linked account on its own, so treat it like a password and never commit it.
+Clients that cannot open a sign-in (CI, scheduled scripts, headless agents) use a token app instead. Fetch `https://docs.stackone.com/ai-platforms/mcp-server.md` and use its token apps section. `claude -p` does not need one: sign in once in an interactive session and later `claude -p` runs reuse it. A token app URL grants access on its own, so treat it like a password and never commit it.
 
 See Example 2 for Claude Code.
 
@@ -155,8 +155,8 @@ Result: Working agent that can query BambooHR employees through StackOne.
 User says: "How do I use StackOne MCP in Claude Code?"
 
 Actions:
-1. Fetch `https://docs.stackone.com/connect/ai-platforms/claude-code.md` and use its "Connecting with a session token instead" section
-2. Walk the user through generating a session token URL and adding it with `claude mcp add`, as described in that section
+1. Fetch `https://docs.stackone.com/ai-platforms/anthropic/claude-code/personal-setup.md` (or `organization-user-setup.md` beside it when an admin set StackOne up for them)
+2. Walk the user through its `claude mcp add` command, then the `/mcp` sign-in it describes
 
 Result: Claude Code can call StackOne tools directly.
 

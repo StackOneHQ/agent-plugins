@@ -23,8 +23,8 @@ Are you writing code for a custom agent?
 │       (https://api.stackone.com/mcp, API key + x-account-id)
 │       └── Fetch docs.stackone.com/embed/call-actions/mcp.md and follow the framework guide link
 ├── NO → Are you using StackOne from an existing AI app (Claude Code, Cursor, ChatGPT, ...)?
-│   ├── YES → Connect with a session token URL (https://api.stackone.com/mcp?token={session_token})
-│   │   └── Fetch docs.stackone.com/connect/ai-platforms/overview.md and follow the app guide link
+│   ├── YES → Connect the app to https://mcp.stackone.com/mcp and sign in with your StackOne login
+│   │   └── Fetch the app's guide listed under AI Platforms in docs.stackone.com/llms.txt
 │   └── NO → Agent-to-agent communication?
 │       └── YES → Use A2A Protocol
 │           └── Fetch docs.stackone.com/embed/call-actions/agent2agent.md and follow the framework/platform guide link
@@ -58,6 +58,7 @@ Each overview page below links to its individual guides, so fetch the overview a
 - Python SDK README: `https://raw.githubusercontent.com/stackoneHQ/stackone-ai-python/refs/heads/main/README.md`
 - MCP overview: `https://docs.stackone.com/embed/call-actions/mcp.md`
 - MCP troubleshooting: `https://docs.stackone.com/embed/call-actions/mcp/troubleshooting.md`
-- AI platforms (MCP clients): `https://docs.stackone.com/connect/ai-platforms/overview.md`
+- AI platforms (MCP clients): `https://docs.stackone.com/ai-platforms/overview.md`; the per-app guides are listed under `AI Platforms` in llms.txt
+- StackOne MCP server, OAuth and token apps: `https://docs.stackone.com/ai-platforms/mcp-server.md`
 - A2A overview: `https://docs.stackone.com/embed/call-actions/agent2agent.md`
 - All docs: `https://docs.stackone.com/llms.txt`
