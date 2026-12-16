@@ -1,0 +1,109 @@
+name: Sync the stackone plugin to StackOneHQ/stackone-plugin
+
+# StackOneHQ/stackone-plugin is a copy of plugins/integrations/stackone at the newest release.
+# - Every run copies the newest release, whatever started it, so a re-run of an old release's
+#   workflow never rolls the copy back.
+# - Runs wait in line, and all of them update one branch and its one pull request, so two
+#   releases close together leave one pull request holding the newer copy.
+# - Files the copy owns (its CI, validators and changelog) are left alone. Every other file is
+#   replaced, so a hand edit there is undone by the next sync pull request.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-stackone-plugin
+  cancel-in-progress: false
+
+env:
+  COPY_REPO: StackOneHQ/stackone-plugin
+  SYNC_BRANCH: sync/agent-plugins
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the newest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag##*-v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: source
+          persist-credentials: false
+
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: app-token
+        with:
+          app-id: ${{ vars.DEVOPS_APP_ID }}
+          private-key: ${{ secrets.DEVOPS_APP_PRIVATE_KEY }}
+          owner: StackOneHQ
+          repositories: stackone-plugin
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.COPY_REPO }}
+          ref: main
+          path: copy
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - name: Copy the plugin folder over the copy's main
+        run: |
+          # The copy's version comes from this repository, so the copy must not release on its own.
+          if [ -e copy/.github/workflows/release-please.yml ]; then
+            echo "::error::$COPY_REPO still has its own release-please workflow. Remove it before syncing."
+            exit 1
+          fi
+          rsync -a --delete \
+            --exclude=/.git --exclude=/.github --exclude=/scripts \
+            --exclude=/CHANGELOG.md --exclude=/.nvmrc --exclude=/.gitignore \
+            source/plugins/integrations/stackone/ copy/
+
+      - name: Open or update the sync pull request
+        working-directory: copy
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          open_pr="$(gh pr list --repo "$COPY_REPO" --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')"
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "The copy already matches $TAG."
+            if [ -n "$open_pr" ]; then
+              gh pr close "$open_pr" --repo "$COPY_REPO" --comment "main already matches agent-plugins $TAG."
+            fi
+            exit 0
+          fi
+
+          title="chore: sync the stackone plugin from agent-plugins v$VERSION"
+          body="$(printf '%s\n\n%s\n' \
+            "Copies \`plugins/integrations/stackone\` from [StackOneHQ/agent-plugins at $TAG](https://github.com/$GITHUB_REPOSITORY/tree/$TAG/plugins/integrations/stackone). Make changes there, not here." \
+            "Opened by the agent-plugins release workflow. A newer release updates this pull request.")"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$SYNC_BRANCH"
+          git add -A
+          git commit -q -m "$title"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${COPY_REPO}.git" "HEAD:refs/heads/$SYNC_BRANCH"
+
+          if [ -n "$open_pr" ]; then
+            jq -n --arg title "$title" --arg body "$body" '{title: $title, body: $body}' \
+              | gh api -X PATCH "repos/$COPY_REPO/pulls/$open_pr" --input - --jq .html_url
+          else
+            gh pr create --repo "$COPY_REPO" --base main --head "$SYNC_BRANCH" --title "$title" --body "$body"
+          fi

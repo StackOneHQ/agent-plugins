@@ -22,7 +22,7 @@ Agent plugins made by [StackOne](https://stackone.com) — integration infrastru
 /plugin install stackone-unified-connectors@stackone-agent-plugins
 /plugin install stackone-defender@stackone-agent-plugins
 
-# The hosted StackOne MCP connector (tools for 30,000+ actions, OAuth sign-in)
+# The hosted StackOne MCP connector and its skills (tools for 30,000+ actions, OAuth sign-in)
 /plugin install stackone@stackone-agent-plugins
 ```
 
@@ -34,7 +34,7 @@ Install the StackOne connector directly from its repository.
 agy plugin install https://github.com/StackOneHQ/stackone-plugin
 ```
 
-Open `/plugin` → **Installed** → **stackone** → **Sign in**. After signing in with your StackOne account, ask “List my connected StackOne accounts.” See the [connector README](https://github.com/StackOneHQ/stackone-plugin#install) for supported hosts and setup.
+Open `/plugin` → **Installed** → **stackone** → **Sign in**. After signing in with your StackOne account, ask “List my connected StackOne accounts.” See the [connector README](plugins/integrations/stackone/#install) for supported hosts and setup.
 
 For on-device scanning of tool results, the catalog also includes a separate [StackOne Defender plugin for Antigravity](plugins/security/stackone-defender-antigravity/#install).
 
@@ -59,7 +59,7 @@ npx skills add stackonehq/agent-plugins@stackone-agents
 | [`stackone-connectors`](plugins/integrations/stackone-connectors/) | Integrations | Discover connectors, actions, and integration capabilities | "Which providers does StackOne support?" |
 | [`stackone-unified-connectors`](plugins/integrations/stackone-unified-connectors/) | Integrations | Build unified connectors that transform provider data into standardized schemas | "Start unified build for [provider]", "map fields to schema" |
 | [`stackone-defender`](plugins/security/stackone-defender/) | Security | Detect prompt injection and jailbreak attacks in tool results using local ML | "Scan for prompt injection", "is this text safe?", "protect my agent" |
-| [`stackone`](https://github.com/StackOneHQ/stackone-plugin) | Integrations | Search and run actions across linked accounts through StackOne’s hosted MCP server. The plugin lives in its own repository. | "Use StackOne to create a Jira issue", "list my connected accounts" |
+| [`stackone`](plugins/integrations/stackone/) | Integrations | Search and run actions across linked accounts through StackOne’s hosted MCP server, with skills for linking accounts, running actions and drafting policies. [StackOneHQ/stackone-plugin](https://github.com/StackOneHQ/stackone-plugin) is a copy of this folder for hosts that install a whole repository. | "Use StackOne to create a Jira issue", "list my connected accounts" |
 
 The integration skills include focused instructions, step-by-step workflows, concrete examples, and troubleshooting.
 
@@ -69,12 +69,14 @@ The integration skills include focused instructions, step-by-step workflows, con
 agent-plugins/
 ├── .claude-plugin/
 │   └── marketplace.json          # Marketplace manifest — lists all plugins
+├── .github/scripts/stackone-plugin/ # Per-host checks for the stackone plugin
 ├── scripts/
 │   ├── scan-skills.sh            # SkillSpector over the changed (or all) skills
 │   ├── audit_skill_text.py       # Skill text audit, copied from powerful-plugins
 │   └── audit_skill_text.pin      # The powerful-plugins commit it was copied from
 └── plugins/
     ├── integrations/
+    │   ├── stackone/                  # Hosted MCP connector, its skills and a manifest per host
     │   ├── stackone-platform/
     │   ├── stackone-connect/
     │   ├── stackone-agents/
@@ -86,7 +88,7 @@ agent-plugins/
         └── stackone-defender-antigravity/ # Google Antigravity
 ```
 
-The Claude Code plugins each have a `.claude-plugin/plugin.json` manifest. The Antigravity variant of Defender has its own `plugin.json` manifest and `hooks.json` configuration.
+The Claude Code plugins each have a `.claude-plugin/plugin.json` manifest. The `stackone` plugin also has a manifest for each other host it supports. The Antigravity variant of Defender has its own `plugin.json` manifest and `hooks.json` configuration.
 
 ## Design Philosophy
 

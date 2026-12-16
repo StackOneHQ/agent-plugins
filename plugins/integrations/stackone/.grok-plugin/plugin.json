@@ -1,0 +1,19 @@
+{
+  "name": "stackone",
+  "version": "3.2.2",
+  "description": "Give AI agents 30,000+ safe, token-optimized actions across Workday, SAP, Oracle + hundreds more.",
+  "author": {
+    "name": "StackOne",
+    "email": "engineering@stackone.com",
+    "url": "https://www.stackone.com"
+  },
+  "homepage": "https://docs.stackone.com",
+  "repository": "https://github.com/StackOneHQ/stackone-plugin",
+  "license": "MIT",
+  "keywords": [
+    "stackone",
+    "stackone mcp",
+    "stackone connectors",
+    "stackone actions"
+  ]
+}

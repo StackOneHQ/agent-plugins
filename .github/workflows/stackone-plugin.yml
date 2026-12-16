@@ -1,0 +1,210 @@
+name: Validate the stackone plugin
+
+# Checks plugins/integrations/stackone the way each host and catalogue reads it.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - plugins/integrations/stackone/**
+      - .github/scripts/stackone-plugin/**
+      - .github/workflows/stackone-plugin.yml
+      - .claude-plugin/marketplace.json
+  push:
+    branches: [main]
+    paths:
+      - plugins/integrations/stackone/**
+      - .github/scripts/stackone-plugin/**
+      - .github/workflows/stackone-plugin.yml
+      - .claude-plugin/marketplace.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Third-party validators are pinned: the upstream repos to commits here, the npm
+# packages in .github/scripts/stackone-plugin/package-lock.json. Bump deliberately.
+env:
+  PLUGIN_DIR: plugins/integrations/stackone
+  SCRIPTS_DIR: .github/scripts/stackone-plugin
+  CURSOR_PLUGINS_SHA: c7f203457c16815379130697c41e74fd202e9978   # github.com/cursor/plugins (schemas/plugin.schema.json)
+  XAI_MARKETPLACE_SHA: e5c73400a2ec55fa0abd1efbc8908a5aa801dcce  # github.com/xai-org/plugin-marketplace (scripts/)
+
+jobs:
+  manifests:
+    name: manifests agree with each other
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 "$SCRIPTS_DIR/check-manifests.py" "$PLUGIN_DIR"
+
+  antigravity:
+    name: Google Antigravity (validate and install from source)
+    runs-on: ubuntu-latest
+    env:
+      AGY_CLI_DISABLE_AUTO_UPDATE: "true"
+      # Pinned from Google's CLI update manifest for linux_amd64.
+      AGY_BUILD: 1.5.11-6132547114106880
+      AGY_SHA512: dad3c015e8964fcdc1639b13b7152f4cb84cb1bde385707e2bcdf095d6f1831f4f6521199aec499cc052f9e99906b7fdbc52c273df064d5cb7c84b068ba3ce50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify the Antigravity CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://storage.googleapis.com/antigravity-public/antigravity-cli/$AGY_BUILD/linux-x64/cli_linux_x64.tar.gz" -o agy.tar.gz
+          echo "$AGY_SHA512  agy.tar.gz" | sha512sum --check
+          tar -xzf agy.tar.gz antigravity
+      - name: Validate the bundle and check the installed skill and MCP server
+        shell: bash
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          "$RUNNER_TEMP/antigravity" plugin validate --json . | jq -e '
+            .manifest == ".antigravity-plugin/plugin.json" and .components.mcpServers == 1 and .components.skills >= 1 and
+            all(.findings[]; .severity == "warning" and (.file == ".mcp.json" or .file == "mcp.json"))'
+          "$RUNNER_TEMP/antigravity" plugin install .
+          "$RUNNER_TEMP/antigravity" plugin list --json | jq -e '
+            any(.[]; .name == "stackone" and .enabled and .mcpServers == ["stackone"] and (.skills | index("stackone-actions") != null))'
+
+  claude-code:
+    name: Claude Code (validate + install from both marketplaces)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      # Installed outside the checkout: installing the plugin from source copies the
+      # whole directory, so a node_modules in it would ship with the test install.
+      - name: install the CLIs pinned in the validators' package-lock.json
+        run: |
+          cp "$SCRIPTS_DIR/package.json" "$SCRIPTS_DIR/package-lock.json" "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && npm ci)
+          echo "$RUNNER_TEMP/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: validate manifests with the Claude Code CLI
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          claude plugin validate .claude-plugin/plugin.json
+          claude plugin validate .claude-plugin/marketplace.json
+      - name: install from the plugin folder as a one-plugin marketplace, as stackone-plugin serves it
+        working-directory: ${{ env.PLUGIN_DIR }}
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-folder
+        run: |
+          claude plugin marketplace add "$PWD"
+          claude plugin install stackone@stackone
+          claude plugin details stackone@stackone | tee "$RUNNER_TEMP/details-folder.txt"
+          grep -q "MCP servers (1)" "$RUNNER_TEMP/details-folder.txt"
+          grep -q "Skills (3)" "$RUNNER_TEMP/details-folder.txt"
+          grep -q "stackone-actions" "$RUNNER_TEMP/details-folder.txt"
+          grep -q "stackone-connection" "$RUNNER_TEMP/details-folder.txt"
+          grep -q "stackone-policies" "$RUNNER_TEMP/details-folder.txt"
+      - name: install from this repository's marketplace
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-repo
+        run: |
+          claude plugin marketplace add "$PWD"
+          claude plugin install stackone@stackone-agent-plugins
+          claude plugin details stackone@stackone-agent-plugins | tee "$RUNNER_TEMP/details-repo.txt"
+          grep -q "MCP servers (1)" "$RUNNER_TEMP/details-repo.txt"
+          grep -q "Skills (3)" "$RUNNER_TEMP/details-repo.txt"
+
+  codex:
+    name: Codex / ChatGPT (install from source)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      # Installed outside the checkout: installing the plugin from source copies the
+      # whole directory, so a node_modules in it would ship with the test install.
+      - name: install the CLIs pinned in the validators' package-lock.json
+        run: |
+          cp "$SCRIPTS_DIR/package.json" "$SCRIPTS_DIR/package-lock.json" "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && npm ci)
+          echo "$RUNNER_TEMP/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: add the plugin folder as a Codex marketplace, install, confirm the MCP server registers
+        working-directory: ${{ env.PLUGIN_DIR }}
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex
+        run: |
+          mkdir -p "$CODEX_HOME"
+          codex plugin marketplace add "$PWD"
+          codex plugin list | grep -q "stackone@stackone"
+          codex plugin add stackone@stackone
+          codex mcp list | tee "$RUNNER_TEMP/mcp.txt"
+          grep -E "^stackone\s+https://mcp\.stackone\.com/mcp" "$RUNNER_TEMP/mcp.txt"
+
+  cursor:
+    name: Cursor (schema from cursor/plugins)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cursor/plugins
+          ref: ${{ env.CURSOR_PLUGINS_SHA }}
+          path: .upstream/cursor-plugins
+          sparse-checkout: schemas
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: ${{ env.SCRIPTS_DIR }}
+      - run: node "$GITHUB_WORKSPACE/$SCRIPTS_DIR/validate-cursor.mjs" "$GITHUB_WORKSPACE/.upstream/cursor-plugins"
+        working-directory: ${{ env.PLUGIN_DIR }}
+
+  grok-build:
+    name: Grok Build (xai-org/plugin-marketplace extractor + catalog rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: xai-org/plugin-marketplace
+          ref: ${{ env.XAI_MARKETPLACE_SHA }}
+          path: .upstream/xai-plugin-marketplace
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python3 "$SCRIPTS_DIR/validate-grok.py" .upstream/xai-plugin-marketplace "$PLUGIN_DIR"
+      - name: xAI validate-catalog.py accepts our marketplace file
+        # The script reads .claude-plugin/marketplace.json from the directory it runs in.
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/.upstream/xai-plugin-marketplace/scripts/validate-catalog.py"
+
+  mcp-endpoint:
+    name: MCP endpoint is live with OAuth discovery
+    runs-on: ubuntu-latest
+    steps:
+      - name: initialize without a token returns 401 + resource metadata
+        run: |
+          set -euo pipefail
+          hdrs=$(mktemp)
+          code=$(curl -s -o /dev/null -D "$hdrs" -w '%{http_code}' -X POST https://mcp.stackone.com/mcp \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}')
+          test "$code" = "401"
+          grep -qi 'www-authenticate: Bearer resource_metadata=' "$hdrs"
+      - name: protected resource metadata points at an AS with DCR + PKCE
+        run: |
+          set -euo pipefail
+          prm=$(curl -sf https://mcp.stackone.com/.well-known/oauth-protected-resource)
+          echo "$prm" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["resource"]=="https://mcp.stackone.com/mcp"; assert d["authorization_servers"], d'
+          as=$(echo "$prm" | python3 -c 'import json,sys; print(json.load(sys.stdin)["authorization_servers"][0])')
+          curl -sf "$as/.well-known/oauth-authorization-server" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("registration_endpoint"), "no DCR"; assert "S256" in d.get("code_challenge_methods_supported",[]), "no PKCE S256"; print("ok:", d["issuer"])'

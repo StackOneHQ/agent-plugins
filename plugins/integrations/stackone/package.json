@@ -1,0 +1,17 @@
+{
+  "name": "@stackone/stackone-plugin",
+  "version": "3.2.2",
+  "private": true,
+  "description": "StackOne hosted MCP connector plugin: a server manifest and agent skills, nothing runs locally.",
+  "license": "MIT",
+  "author": {
+    "name": "StackOne",
+    "email": "engineering@stackone.com",
+    "url": "https://www.stackone.com"
+  },
+  "homepage": "https://docs.stackone.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/StackOneHQ/stackone-plugin.git"
+  }
+}
