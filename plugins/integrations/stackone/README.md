@@ -49,7 +49,7 @@ In Antigravity, you can also type `/stackone-actions` and describe a task. The [
 
 ## Where the plugin lives
 
-This folder in [StackOneHQ/agent-plugins](https://github.com/StackOneHQ/agent-plugins/tree/main/plugins/integrations/stackone) is the source. [StackOneHQ/stackone-plugin](https://github.com/StackOneHQ/stackone-plugin) is a copy of it for the listings that install from that repository and for hosts that take a whole repository as one plugin. Make changes here, not in the copy.
+This folder in [StackOneHQ/agent-plugins](https://github.com/StackOneHQ/agent-plugins/tree/main/plugins/integrations/stackone) is the source. [StackOneHQ/stackone-plugin](https://github.com/StackOneHQ/stackone-plugin) is a copy of it for the listings that install from that repository and for hosts that take a whole repository as one plugin. Make changes in agent-plugins, not in the copy.
 
 Each host reads its own manifest file, so the same facts appear a few times. `.github/scripts/stackone-plugin/check-manifests.py` in agent-plugins runs in CI and keeps them identical.
 

@@ -13,20 +13,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-        id: release
         with:
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
-
-  # A release made with GITHUB_TOKEN starts no other workflow, so the sync is called from here.
-  sync-stackone-plugin:
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/sync-stackone-plugin.yml
-    secrets: inherit
