@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.2.2...stackone-agent-plugins-v3.3.0) (2026-12-17)
+
+
+### Features
+
+* **ENG-5131:** move the stackone skills into agent-plugins ([#59](https://github.com/StackOneHQ/agent-plugins/issues/59)) ([4874dba](https://github.com/StackOneHQ/agent-plugins/commit/4874dba59af97c67b2601101a46c7aad8f0e0cb1))
+
 ## [3.2.2](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.2.1...stackone-agent-plugins-v3.2.2) (2026-12-07)
 
 
