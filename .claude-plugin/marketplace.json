@@ -144,9 +144,11 @@
     },
     {
       "name": "stackone",
-      "source": "./plugins/integrations/stackone",
+      "source": {
+        "source": "github",
+        "repo": "StackOneHQ/stackone-plugin"
+      },
       "description": "Give AI agents 30,000+ safe, token-optimized actions across Workday, SAP, Oracle + hundreds more. StackOne's hosted MCP server as a plugin: sign in with your StackOne account and run actions across every linked connector.",
-      "version": "3.2.2",
       "category": "integrations",
       "tags": [
         "stackone",

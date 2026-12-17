@@ -67,6 +67,13 @@ jobs:
           python3 -I scripts/audit_skill_text.py plugins/security/stackone-defender-antigravity
           --trusted-domain stackone.com
 
+      - name: Audit the stackone plugin's skills
+        # The stackone plugin ships from StackOneHQ/stackone-plugin, so these skills are not in the
+        # catalog and --catalog never reaches them; audited whole on every run.
+        run: >-
+          python3 -I scripts/audit_skill_text.py plugins/integrations/stackone
+          --trusted-domain stackone.com
+
   defender:
     name: Test ${{ matrix.plugin }}
     runs-on: ubuntu-latest
