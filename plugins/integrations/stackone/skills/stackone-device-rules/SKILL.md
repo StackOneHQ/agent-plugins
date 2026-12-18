@@ -1,6 +1,6 @@
 ---
 name: stackone-device-rules
-description: Load whenever a <device_rule_form> block is in the message, which means the user is building an Agent Control rule pack. Writes the Cedar rules Agent Control checks on a person's device (shell commands, file reads and writes, fetched URLs, typed prompts) and proposes each one with stackone_propose_device_rule. Not for StackOne runtime policies on connector actions, which the stackone-policies skill covers.
+description: Load whenever a <device_rule_form> block is in the message, which means the user is building an Agent Control rule pack. Writes the Cedar rules Agent Control checks on a person's device (shell commands, file reads and writes, fetched URLs, typed prompts, what a tool hands back) and proposes each one with stackone_propose_device_rule. Not for StackOne runtime policies on connector actions, which the stackone-policies skill covers.
 ---
 
 # Agent Control device rules
@@ -58,13 +58,33 @@ Use `@classify` when the request is about what the content is (accounting data, 
 - `@on_error("ask")`, `"allow"` or `"deny"` is what happens when no answer could be had.
 - Keep the Cedar part narrow, since the model is asked every time its conditions match: name the action, the program or the path, and put only the question about content in `@classify`. It is a net under the plain rules, not a replacement for one.
 
-## Rules on what a tool returns
+## Kind 3: a rule on what a tool returns
 
-A rule on a tool's result (`readResult`) cannot be proposed here yet. Say so, and offer a rule on a call if one fits the request.
+It decides on a tool's result after the call: a web page, an email or a ticket that tells the AI to do something it shouldn't. The AI has read the result by then, so a refusal holds the session's next calls until the person confirms. The result is never put to a question. A result reader on the device reads it. Only when the block lists a result reader. With result readers `(none)`, say the organisation has none set up, and offer a rule on a call instead.
+
+- `action == StackOne::Action::"readResult"`, and no other action in the same rule.
+- The resource is the tool, as its call names it: `resource == StackOne::Tool::"WebFetch"`. For an MCP tool, `resource in StackOne::McpServer::"github"` reaches every tool of that server. Leave the resource open to read every tool's result.
+- `@classifier("<id>")`, a result reader the block lists.
+- For `stackone-defender`, `@level("low")`, `"medium"` or `"high"`: `low` acts only on what it is surest of, `high` on the most.
+- `@on_error("deny")` or `"allow"` is what happens when the reader could not read the result. It is required.
+- No `@classify` and no `@ask`, since nobody can be asked about a result once the call has run. The effect is `block` or `flag`.
+- Put no condition on the result's size.
+- Suggest starting with `@flag`, to see what the rule finds before it holds anyone's session.
+
+Example:
+
+```
+@why("This page looks like it tells the AI what to do")
+@flag("medium")
+@classifier("stackone-defender")
+@level("medium")
+@on_error("allow")
+forbid (principal, action == StackOne::Action::"readResult", resource == StackOne::Tool::"WebFetch");
+```
 
 ## Checks
 
-Every proposal carries the calls it must catch (`catches`) and the near misses it must leave alone (`leaves`): two or three of each, at most six, with a near miss of the same kind as each catch. Agent Control runs them against the rule.
+Every proposal carries the calls it must catch (`catches`) and the near misses it must leave alone (`leaves`): two or three of each, at most six. Agent Control runs them against the rule. For a rule on a call, give a near miss of the same kind as each catch. For a rule on what a tool returns, every catch is a result check, and the leaves are results of tools it does not read, or calls.
 
 A call is one of:
 
@@ -72,5 +92,6 @@ A call is one of:
 - `{ "kind": "read", "path": "/Users/kim/finance/payroll.csv" }` or `"write"`
 - `{ "kind": "fetch", "url": "https://pastebin.com/raw/abc" }`
 - `{ "kind": "prompt", "text": "what is the database password" }`
+- `{ "kind": "result", "tool": "WebFetch" }`, with `"server"` for an MCP tool: `{ "kind": "result", "tool": "fetch_page", "server": "web" }`
 
-Each can add `"says"`, what the call is in a few words. For a `@classify` rule the calls show what the Cedar part reaches, not the model's judgement: catches are calls that would be put to the model, and leaves are calls it never reaches.
+Each can add `"says"`, what the call is in a few words. For a `@classify` rule the calls show what the Cedar part reaches, not the model's judgement: catches are calls that would be put to the model, and leaves are calls it never reaches. A result check names only the tool, so for a rule on what a tool returns the checks show which results the reader is given, not what it decides.
