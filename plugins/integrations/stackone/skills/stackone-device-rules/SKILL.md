@@ -34,9 +34,9 @@ The effect, sent as `effect` and written in the rule:
 It decides on what is about to happen.
 
 - `action == StackOne::Action::"runCommand"`: a shell command. `resource in StackOne::Executable::"git"` names the program. The line is an argument tag, read with both guards: `context.args.hasTag("line") && context.args.getTag("line") has str && context.args.getTag("line").str like "git push*--force*"`.
-- `"readPath"` or `"writePath"`: a file. `resource.path like "*/.ssh/id_*"`. Paths are absolute, with forward slashes.
-- `"fetchUrl"`: `resource.url like "https://pastebin.com/*"`.
-- `"submitPrompt"`: what the person typed. `context.promptLower like "*password*"` (lower case), `context.promptLength`.
+- `action == StackOne::Action::"readPath"` or `action == StackOne::Action::"writePath"`: a file. `resource.path like "*/.ssh/id_*"`. Paths are absolute, with forward slashes.
+- `action == StackOne::Action::"fetchUrl"`: a URL. `resource.url like "https://pastebin.com/*"`.
+- `action == StackOne::Action::"submitPrompt"`: what the person typed. `context.promptLower like "*password*"` (lower case), `context.promptLength`.
 - `like` is case sensitive and `*` is the only wildcard. An optional attribute needs a `has` guard before it is read.
 - Leave out who the rule is for unless asked: the admin assigns rules to teams separately.
 
@@ -68,8 +68,8 @@ Every proposal carries the calls it must catch (`catches`) and the near misses i
 
 A call is one of:
 
-- `{ "kind": "command", "line": "git push --force origin main" }`
-- `{ "kind": "read", "path": "/home/kim/.ssh/id_ed25519" }` or `"write"`
+- `{ "kind": "command", "line": "npm publish --tag latest" }`
+- `{ "kind": "read", "path": "/Users/kim/finance/payroll.csv" }` or `"write"`
 - `{ "kind": "fetch", "url": "https://pastebin.com/raw/abc" }`
 - `{ "kind": "prompt", "text": "what is the database password" }`
 
