@@ -48,7 +48,7 @@ For the details, fetch:
 - Creating or managing an API key: `https://docs.stackone.com/embed/api-keys.md`
 - Header format, key format and when the `x-account-id` header is needed: `https://docs.stackone.com/platform-api/authentication.md`
 - What a linked account, connector, connector profile or project is: `https://docs.stackone.com/gateway/concepts/overview.md`
-- For how AI agents call StackOne actions (via SDK, MCP, or A2A), see the `stackone-agents` skill
+- For how AI agents call StackOne actions (via SDK or MCP), see the `stackone-agents` skill
 
 ### Step 3: Account management
 

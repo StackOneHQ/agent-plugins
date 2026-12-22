@@ -6,7 +6,7 @@
     "email": "engineering@stackone.com"
   },
   "metadata": {
-    "description": "StackOne agent plugins: integration infrastructure for AI agents. Skills for building on StackOne (hundreds of connectors, 30,000+ actions, MCP, A2A, SDKs), on-device prompt injection defense, and the hosted StackOne MCP connector plugin. One plugin per skill.",
+    "description": "StackOne agent plugins: integration infrastructure for AI agents. Skills for building on StackOne (hundreds of connectors, 30,000+ actions, MCP, SDKs), on-device prompt injection defense, and the hosted StackOne MCP connector plugin. One plugin per skill.",
     "version": "3.3.0",
     "pluginRoot": "./plugins"
   },
@@ -50,14 +50,13 @@
     {
       "name": "stackone-agents",
       "source": "./plugins/integrations/stackone-agents",
-      "description": "Build AI agents that call StackOne-linked accounts via TypeScript/Python SDK, MCP, or A2A.",
+      "description": "Build AI agents that call StackOne-linked accounts via TypeScript/Python SDK or MCP.",
       "version": "3.3.0",
       "category": "integrations",
       "tags": [
         "stackone",
         "ai-agents",
         "mcp",
-        "a2a",
         "openai",
         "langchain",
         "sdk"
