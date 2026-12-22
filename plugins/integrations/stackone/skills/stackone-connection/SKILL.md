@@ -50,9 +50,13 @@ user finishes in the browser. There is no status-poll tool.
    `{ auth_link_url, expires_at, provider, connector_profile_id, next_steps }`. Give the user the
    `auth_link_url` to open and relay `next_steps`.
 3. As soon as the user says they are done, or a read already shows a new account, run the same read
-   again without waiting to be asked. The new account is the id that was not in the first read.
-   Confirm success from that new id, never from the fact that you started the link or from an
-   account that was already there.
+   once more, without waiting to be asked and without repeating it after it shows the account. The
+   new account is the id that was not in the first read. Confirm success from that new id, never
+   from the fact that you started the link or from an account that was already there.
+4. Then test the account yourself instead of asking the user to check it: find one of its read
+   actions with `stackone_search_actions` and run it with `stackone_execute_action`, passing the
+   new id as `stackone_account_id`. Report what it returned, or the error the tools show and the
+   cause it names. Never run a write or delete action to test.
 
 ## Reconnect a broken account; do not replace it
 
