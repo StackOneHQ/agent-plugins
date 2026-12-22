@@ -5,7 +5,7 @@ description: Load whenever a request touches what an AI client, agent or person 
 
 # Runtime policies
 
-**If this session lacks a policy tool the request needs, stop.** Every request needs `stackone_get_policies`; a change also needs its own tool, such as `stackone_create_policy` or `stackone_set_policy_enforcement_level` (with a `<policy_form>` block, `stackone_propose_policy` instead). If only `stackone_delete_policy` is missing, follow the delete rule below. Otherwise tell the user to do it on the Policies page in StackOne, under Project Settings > Policies (https://app.stackone.com/settings/policies). Do not attempt the steps below or look for another route, such as `stackone_execute_action`, and never say a policy was saved, changed or enforced when no tool call did it.
+**If this session lacks a policy tool the request needs, stop.** Reading or changing the project's policies needs `stackone_get_policies`; a change also needs its own tool, such as `stackone_create_policy` or `stackone_set_policy_enforcement_level` (with a `<policy_form>` block, `stackone_propose_policy` instead). If only `stackone_delete_policy` is missing, follow the delete rule below. Otherwise tell the user to do it on the Policies page in StackOne (https://app.stackone.com/settings/policies). Do not attempt the steps below or look for another route, such as `stackone_execute_action`, and never say a policy was saved, changed or enforced when no tool call did it. A general question about what policies can do needs no tool: answer it from this skill.
 
 **Confirm before every change.** Get the user's explicit yes in chat before any call that creates, updates, assigns, enforces, disables or deletes a policy. Not every host shows an approval card, so never count on one, and the original request is not the yes. First show the policy (its name and what it stops), its scope (who and what it covers) and its enforcement level, now and after the change. Then ask, end the turn, and call only after the user agrees. A yes covers only the change you showed: if the rule, scope or level changes, ask again. Reading and testing (`stackone_get_policies`, `stackone_evaluate_policy`) need no yes.
 
@@ -79,7 +79,7 @@ forbid (principal, action == StackOne::Action::"writeField", resource)
 when { resource in StackOne::Label::"compensation" };
 ```
 
-**5. One message, a yes, then save.** Test before you ask: an amendment from step 1 always (its edited text, step 6), a new policy optionally. Then, in one message: the policy's name; what the rule stops and for whom, plainly; the refuse list by id (for a job limit, the keep list: every id under 40, otherwise grouped with counts, naming each judgement call); the scope sentence; the level it is saved at and the end level. Ask the user to confirm and end the turn. After their yes, a new policy: `stackone_create_policy`; an amendment: `stackone_update_policy`, plus `stackone_replace_policy_assignments` if who it covers changes. Never create a second policy for an amendment.
+**5. One message, a yes, then save.** Test before you ask: an amendment from step 1 always (its edited text, step 6), a new policy optionally. Then, in one message: the policy's name; what the rule stops and for whom, plainly; the refuse list by id (for a job limit, the keep list: every id under 40, otherwise grouped with counts, naming each judgement call); the scope sentence; the level it is saved at and the end level. Save a new policy as `monitored`, even when the end level is `enforced`: only step 7 enforces it. Ask the user to confirm and end the turn. After their yes, a new policy: `stackone_create_policy`; an amendment: `stackone_update_policy`, plus `stackone_replace_policy_assignments` if who it covers changes. Never create a second policy for an amendment.
 
 **6. Test the policy.** `stackone_evaluate_policy` judges the rule as if enforced. Modes:
 - A saved policy.
@@ -92,7 +92,7 @@ One call:
 - Value rule: a breaking value in every form you wrote (`"1"`, `1`, the name), and one passing value.
 - Field rule: expect `mask` for a read, `deny` for a write.
 
-**7. Fix or enforce.** A preview of a new rule missed: correct the text and preview again before creating. A saved test missed: evaluate the corrected text, show what changed and get the user's yes, then `stackone_update_policy`, then retest the saved policy. All tests met and the end level is `enforced`: show the policy, its scope, the test verdicts and the move to `enforced`, and call `stackone_set_policy_enforcement_level` only after the user's yes. Ending `monitored`: leave it.
+**7. Fix or enforce.** A preview of a new rule missed: correct the text and preview again before creating. A saved test missed: evaluate the corrected text, show what changed and get the user's yes, then `stackone_update_policy`, then retest the saved policy. All tests met, the end level is `enforced` and the policy is not enforced yet: show the policy, its scope, the test verdicts and the move to `enforced`, and call `stackone_set_policy_enforcement_level` only after the user's yes. Ending `monitored`: leave it.
 
 **8. Summary.** Name, level, who it covers, lists or counts, test verdicts, the scope sentence.
 
