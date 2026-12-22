@@ -1,6 +1,6 @@
 ---
 name: stackone-actions
-description: Use StackOne to discover connected apps, look up records, or make a user-approved change in a connected account.
+description: Use StackOne to discover connected apps, look up records, or make a user-approved change in a connected account. Don't use for linking or reconnecting accounts, editing runtime policies, general SaaS trivia, or local coding tasks without StackOne.
 ---
 
 # Work with connected apps through StackOne
