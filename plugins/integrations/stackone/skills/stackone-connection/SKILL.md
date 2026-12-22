@@ -49,9 +49,10 @@ user finishes in the browser. There is no status-poll tool.
 2. `stackone_link_account { connector_profile_id | provider }` returns
    `{ auth_link_url, expires_at, provider, connector_profile_id, next_steps }`. Give the user the
    `auth_link_url` to open and relay `next_steps`.
-3. As soon as the user says they are done, or you have another sign the link finished, run the same
-   read again without waiting to be asked. The new account is the id that was not in the first read. Confirm success from that new id, never from the fact that you started
-   the link or from an account that was already there.
+3. As soon as the user says they are done, or a read already shows a new account, run the same read
+   again without waiting to be asked. The new account is the id that was not in the first read.
+   Confirm success from that new id, never from the fact that you started the link or from an
+   account that was already there.
 
 ## Reconnect a broken account; do not replace it
 
@@ -101,4 +102,5 @@ status from the read-back, and the profile it linked through. If an action remai
 (opening the auth URL, granting a provider-side permission), say what it is. Report what you did not
 do when you chose not to.
 
-Once the account works, offer to connect it to the user's AI client.
+Once a read on the account succeeds, ask in one sentence whether the user wants to connect it to their
+AI client. Only ask; change nothing until they say yes.
