@@ -1,6 +1,6 @@
 # stackone-agents
 
-Build AI agents that call StackOne-linked accounts via TypeScript/Python SDK, MCP, or A2A.
+Build AI agents that call StackOne-linked accounts via TypeScript/Python SDK or MCP.
 
 ## Install
 
