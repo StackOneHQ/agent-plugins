@@ -15,5 +15,9 @@ openai>=2.25.0
 langgraph>=1.2.14
 langchain-core>=1.2.17
 langchain-openai>=1.1.10
-langsmith>=0.7.30
 yara-python>=4.5.0
+
+# Security floors above SkillSpector's own: the first releases that use meteorjson instead of
+# orjson, which has no fixed release for CVE-2026-120506. Keep them when copying the list again.
+langsmith>=0.16.11
+langgraph-sdk>=0.4.16
