@@ -1,7 +1,7 @@
 {
   "name": "stackone-agents",
   "version": "3.3.0",
-  "description": "Build AI agents that call StackOne-linked accounts using TypeScript SDK, Python SDK, MCP server, or A2A protocol. Supports OpenAI, Vercel AI SDK, Claude, LangChain, CrewAI, PydanticAI.",
+  "description": "Build AI agents that call StackOne-linked accounts using TypeScript SDK, Python SDK, or MCP server. Supports OpenAI, Vercel AI SDK, Claude, LangChain, CrewAI, PydanticAI.",
   "author": {
     "name": "StackOne",
     "email": "engineering@stackone.com",
@@ -14,7 +14,6 @@
     "stackone",
     "ai-agents",
     "mcp",
-    "a2a",
     "openai",
     "langchain",
     "vercel-ai-sdk",
