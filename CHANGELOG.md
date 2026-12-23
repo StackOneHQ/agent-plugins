@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.4.0](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.3.0...stackone-agent-plugins-v3.4.0) (2026-12-23)
+
+
+### Features
+
+* **ENG-5259:** run the read as soon as a link finishes, and offer the AI client once the account works ([#65](https://github.com/StackOneHQ/agent-plugins/issues/65)) ([3815c18](https://github.com/StackOneHQ/agent-plugins/commit/3815c185055f267b9113e954d57485b9dcaa4ee7))
+
+
+### Bug Fixes
+
+* **stackone-agents:** drop A2A, which left the StackOne docs ([#63](https://github.com/StackOneHQ/agent-plugins/issues/63)) ([2ed7e2a](https://github.com/StackOneHQ/agent-plugins/commit/2ed7e2aeb2a260317c0d16ed044985b47ce5a63a))
+
 ## [3.3.0](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.2.2...stackone-agent-plugins-v3.3.0) (2026-12-17)
 
 
