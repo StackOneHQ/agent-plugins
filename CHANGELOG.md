@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.1](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.4.0...stackone-agent-plugins-v3.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* ask before every policy change in the stackone-policies skill ([#64](https://github.com/StackOneHQ/agent-plugins/issues/64)) ([38120a5](https://github.com/StackOneHQ/agent-plugins/commit/38120a53d1f6250aa70319a30fba592283f2dd77))
+
 ## [3.4.0](https://github.com/StackOneHQ/agent-plugins/compare/stackone-agent-plugins-v3.3.0...stackone-agent-plugins-v3.4.0) (2026-12-23)
 
 
