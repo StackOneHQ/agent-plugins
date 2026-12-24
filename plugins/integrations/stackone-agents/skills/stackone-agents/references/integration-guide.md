@@ -22,12 +22,9 @@ Are you writing code for a custom agent?
 │   └── Other framework, or prefer a standard MCP client → Use MCP Server
 │       (https://api.stackone.com/mcp, API key + x-account-id)
 │       └── Fetch docs.stackone.com/embed/call-actions/mcp.md and follow the framework guide link
-├── NO → Are you using StackOne from an existing AI app (Claude Code, Cursor, ChatGPT, ...)?
-│   ├── YES → Connect the app to https://mcp.stackone.com/mcp and sign in with your StackOne login
-│   │   └── Fetch the app's guide listed under AI Platforms in docs.stackone.com/llms.txt
-│   └── NO → Agent-to-agent communication?
-│       └── YES → Use A2A Protocol
-│           └── Fetch docs.stackone.com/embed/call-actions/agent2agent.md and follow the framework/platform guide link
+└── NO → Using StackOne from an existing AI app (Claude Code, Cursor, ChatGPT, ...)
+    └── Connect the app to https://mcp.stackone.com/mcp and sign in with your StackOne login
+        └── Fetch the app's guide listed under AI Platforms in docs.stackone.com/llms.txt
 ```
 
 ## Framework Conversion Methods (TypeScript SDK)
@@ -60,5 +57,4 @@ Each overview page below links to its individual guides, so fetch the overview a
 - MCP troubleshooting: `https://docs.stackone.com/embed/call-actions/mcp/troubleshooting.md`
 - AI platforms (MCP clients): `https://docs.stackone.com/ai-platforms/overview.md`; the per-app guides are listed under `AI Platforms` in llms.txt
 - StackOne MCP server, OAuth and token apps: `https://docs.stackone.com/ai-platforms/mcp-server.md`
-- A2A overview: `https://docs.stackone.com/embed/call-actions/agent2agent.md`
 - All docs: `https://docs.stackone.com/llms.txt`
