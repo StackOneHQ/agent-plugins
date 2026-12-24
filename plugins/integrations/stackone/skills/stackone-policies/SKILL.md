@@ -5,15 +5,19 @@ description: Load whenever a request touches what an AI client, agent or person 
 
 # Runtime policies
 
-**How to work.** The user's request is their decision: state the plan and make the call in the same reply; the approval card is their yes. Ask in chat only for a missing id or a choice the user has not made, all in one message. Never skip a warning this skill requires.
+**If this session lacks a policy tool the request needs, stop.** Reading or changing the project's policies needs `stackone_get_policies`; a change also needs its own tool, such as `stackone_create_policy` or `stackone_set_policy_enforcement_level` (with a `<policy_form>` block, `stackone_propose_policy` instead). If only `stackone_delete_policy` is missing, follow the delete rule below. Otherwise tell the user to do it on the Policies page in StackOne (https://app.stackone.com/settings/policies). Do not attempt the steps below or look for another route, such as `stackone_execute_action`, and never say a policy was saved, changed or enforced when no tool call did it. A general question about what policies can do needs no tool: answer it from this skill.
+
+**Confirm before every change.** Get the user's explicit yes in chat before any call that creates, updates, assigns, enforces, disables or deletes a policy. Not every host shows an approval card, so never count on one, and the original request is not the yes. First show the policy (its name and what it stops), its scope (who and what it covers) and its enforcement level, now and after the change. Then ask, end the turn, and call only after the user agrees. A yes covers only the change you showed: if the rule, scope or level changes, ask again. Reading and testing (`stackone_get_policies`, `stackone_evaluate_policy`) need no yes.
+
+**Questions.** Ask for a missing id or a choice the user has not made in one message, together with the confirmation when you can. Never skip a warning this skill requires.
 
 **End level** is what the user wants to happen now. Calls refused from today: `enforced`. Watch first: `monitored`, and the summary says when and how to switch, for example by asking the agent to enforce it, which calls `stackone_set_policy_enforcement_level`. Unclear: ask; it is an unmade choice.
 
-Steps 1 to 8 write a policy. Also: review, audit or explain (Review); turn off or pause (`stackone_set_policy_enforcement_level`); delete (`stackone_delete_policy`, only on an explicit ask; when you lack that tool or it is refused, tell the user to delete the policy from the Policies page, and offer `disabled` meanwhile).
+Steps 1 to 8 write a policy. Also: review, audit or explain (Review); turn off or pause (`stackone_set_policy_enforcement_level`, after the user's yes); delete (`stackone_delete_policy`, only on an explicit ask and after the user's yes; when you lack that tool or it is refused, tell the user to delete the policy from the Policies page, and offer `disabled` meanwhile).
 
 Policy tools need a project admin; if refused, say so.
 
-**A `<policy_form>` block in the message means the admin is on the Policies page**, whatever its `builder` says (with `builder="none"`, your proposal opens the builder). The rule goes into the builder for them to review, so nothing is saved from here, and their review and save there is the yes. Without the block, save as the steps say. Steps 1 to 4 apply as usual. Then:
+**StackOne dashboard only: the `<policy_form>` block.** Only StackOne's own dashboard adds this block to a message. In any other host, skip this part. The block means the admin is on the Policies page, whatever its `builder` says (with `builder="none"`, your proposal opens the builder). The rule goes into the builder for them to review, so nothing is saved from here, and their review and save there is the yes. Without the block, save as the steps say. Steps 1 to 4 apply as usual. Then:
 - **Propose.** Call `stackone_propose_policy`.
 - **Test.** Use `stackone_evaluate_policy` as in step 6. Fix a miss by proposing again.
 - **Save nothing.** Do not call a tool that saves or changes a stored policy (create, update, replace assignments, set enforcement level, delete). The proposal replaces step 7's enforce call and the end level, and step 8's summary says what was proposed instead of what was saved. Tell the admin to review each statement in the builder and save there. To delete a policy, tell the admin to delete it from the Policies page list.
@@ -75,7 +79,7 @@ forbid (principal, action == StackOne::Action::"writeField", resource)
 when { resource in StackOne::Label::"compensation" };
 ```
 
-**5. One message, then save.** In one message: what the rule stops and for whom, plainly; the refuse list by id (for a job limit, the keep list: every id under 40, otherwise grouped with counts, naming each judgement call); the scope sentence. In the same turn, a new policy: optionally preview it first (step 6), then `stackone_create_policy`; an amendment from step 1: first test the edited text (step 6), then `stackone_update_policy`, plus `stackone_replace_policy_assignments` if who it covers changes. Never create a second policy for an amendment.
+**5. One message, a yes, then save.** Test before you ask: an amendment from step 1 always (its edited text, step 6), a new policy optionally. Then, in one message: the policy's name; what the rule stops and for whom, plainly; the refuse list by id (for a job limit, the keep list: every id under 40, otherwise grouped with counts, naming each judgement call); the scope sentence; the level it is saved at and the end level. Save a new policy as `monitored`, even when the end level is `enforced`: only step 7 enforces it. Ask the user to confirm and end the turn. After their yes, a new policy: `stackone_create_policy`; an amendment: `stackone_update_policy`, plus `stackone_replace_policy_assignments` if who it covers changes. Never create a second policy for an amendment.
 
 **6. Test the policy.** `stackone_evaluate_policy` judges the rule as if enforced. Modes:
 - A saved policy.
@@ -88,7 +92,7 @@ One call:
 - Value rule: a breaking value in every form you wrote (`"1"`, `1`, the name), and one passing value.
 - Field rule: expect `mask` for a read, `deny` for a write.
 
-**7. Fix or enforce.** A preview of a new rule missed: correct the text and preview again before creating. A saved test missed: evaluate the corrected text, then `stackone_update_policy`, then retest the saved policy. All tests met and the end level is `enforced`: `stackone_set_policy_enforcement_level` now, without asking again. Ending `monitored`: leave it.
+**7. Fix or enforce.** A preview of a new rule missed: correct the text and preview again before creating. A saved test missed: evaluate the corrected text, show what changed and get the user's yes, then `stackone_update_policy`, then retest the saved policy. All tests met, the end level is `enforced` and the policy is not enforced yet: show the policy, its scope, the test verdicts and the move to `enforced`, and call `stackone_set_policy_enforcement_level` only after the user's yes. Ending `monitored`: leave it.
 
 **8. Summary.** Name, level, who it covers, lists or counts, test verdicts, the scope sentence.
 
@@ -100,7 +104,7 @@ One call:
 
 **Scope sentence, in every summary after saving.** "This policy applies only to calls from people signed in through an AI client, such as Claude or ChatGPT, the dashboard playground, or their own personal API key. It does not apply to calls made with a project API key or through your customers' connect sessions, and no policy can restrict those."
 
-**Clients.** Ids as of December 2026: `claude`, `claude-code`, `chatgpt`, `codex`, `cursor`, `vscode`, `windsurf`, `gemini`, `raycast`, `zed`, `other`; a client not listed is `other`. The list is auth's known-client registry (`KNOWN_CLIENT_IDS` in unified-cloud-api); no tool returns it, so it can go stale. Playground, personal-key and older calls carry no client, so a rule for everyone never tests the client. To single out one client: `context has client && context.client == StackOne::Client::"chatgpt"`, only on a `forbid`. Verified web clients, known by where they redirect, are currently Claude, ChatGPT and Gemini; this can change. Say a rule on any other client can be got round.
+**Clients.** Ids as of December 2026: `claude`, `claude-code`, `chatgpt`, `codex`, `cursor`, `vscode`, `windsurf`, `gemini`, `antigravity`, `raycast`, `zed`, `other`; a client not listed is `other`. No tool returns this list, so it can go stale. Playground, personal-key and older calls carry no client, so a rule for everyone never tests the client. To single out one client: `context has client && context.client == StackOne::Client::"chatgpt"`, only on a `forbid`. Verified web clients, known by where they redirect, are currently Claude, ChatGPT and Gemini; this can change. Say a rule on any other client can be got round.
 
 **Who it covers.** Do not write a rule aimed at a project API key or a customer's connect session: it saves but never fires. Say no policy can restrict those. Ids from `stackone_search_policy_principals` or the `User:` line, never a name; if several match, list each with its subtitle (email or member count) and ask which. "Only Jessica may" = everyone, with `unless { principal == StackOne::User::"<id>" }`. To exempt a group from a `forbid`, add `unless { principal in StackOne::Group::"<id>" }`.
 
@@ -127,7 +131,7 @@ One call:
 
 **Categories.** `resource in StackOne::Category::"hris"` on `invokeTool`, `invokeWithoutApproval`, `readField`, `writeField`. Ids are each connector's `categories` from `stackone_get_connectors`; use none that you have not seen there. An action can be in several categories, so `unless { resource in StackOne::Category::"x" }` also exempts every action in x and another category; check before excluding one.
 
-**Effects.** `read`, `write`, `delete`, `search`, `execute`: `resource in StackOne::Effect::"delete"` on `invokeTool` or `invokeWithoutApproval`; on `readField`, `writeField` or `readPii`, `context.tool in StackOne::Effect::"write"`. An action carries the effects its connector declares (`stackone_get_connector_profiles`); one with none declared is matched by every effect rule, so a `delete` rule also refuses it (checked against @stackone/policy 0.29.0). Say so when the user asked for deletes only. If a save refuses `StackOne::Effect`, use the refuse list.
+**Effects.** `read`, `write`, `delete`, `search`, `execute`: `resource in StackOne::Effect::"delete"` on `invokeTool` or `invokeWithoutApproval`; on `readField`, `writeField` or `readPii`, `context.tool in StackOne::Effect::"write"`. An action carries the effects its connector declares (`stackone_get_connector_profiles`); one with none declared is matched by every effect rule, so a `delete` rule also refuses it. Say so when the user asked for deletes only. If a save refuses `StackOne::Effect`, use the refuse list.
 
 **Approval.** A `forbid` on `StackOne::Action::"invokeWithoutApproval"` pauses a matching call until a person approves it; it refuses nothing. It takes the same conditions as `invokeTool` (tool list, effect, `context.args`).
 - One such statement per policy; a second need goes in a second policy.
@@ -140,4 +144,4 @@ One call:
 
 **Cannot be written; say so and offer the nearest rule.** Recurring hours or weekdays (a dated window is never swapped in silently). Prompt injection scanning (Defender setting).
 
-**Every save.** One check per statement. No annotations except `@unlabelled("allow")` on request. Fix each problem a refused save lists and retry.
+**Every save.** One check per statement. No annotations except `@unlabelled("allow")` on request. Fix each problem a refused save lists and retry; when a fix changes what the rule stops or whom it covers, get a new yes first.
